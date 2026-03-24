@@ -6,9 +6,18 @@ import { FileText } from "lucide-react";
 interface ContractListProps {
 	contracts: ActiveContract[];
 	onExercise: (contractId: string, choice: string) => void;
+	loading?: boolean;
 }
 
-export function ContractList({ contracts, onExercise }: ContractListProps) {
+/**
+ * Displays a list of active contracts with their payloads.
+ * Each contract shows its ID, template, payload, signatories, and an Archive button.
+ */
+export function ContractList({ contracts, onExercise, loading }: ContractListProps) {
+	if (loading) {
+		return null; // Parent renders ContractListSkeleton
+	}
+
 	if (contracts.length === 0) {
 		return (
 			<div className="card text-center py-12">

@@ -5,8 +5,11 @@
  * 1. Real mode: connects to a Canton JSON Ledger API (requires wallet extension or JWT)
  * 2. Demo mode: simulates a Canton ledger for development without a running node
  *
- * In production, replace this with @canton-network/dapp-sdk for full CIP-103 support:
- *   import { CantonDappProvider } from "@canton-network/dapp-sdk";
+ * In production, replace this with canton-sdk for the same API with more features:
+ *   import { createCantonClient } from "canton-sdk";
+ *   const client = createCantonClient({ jsonApiUrl: "...", token: "...", demo: false });
+ *
+ * canton-sdk provides: retry logic, event system, WebSocket updates, token refresh.
  */
 
 import type {
@@ -27,6 +30,7 @@ const DEFAULT_CONFIG: CantonConfig = {
 /**
  * Demo provider for development without a Canton node.
  * Simulates wallet connection, contract queries, and choice exercises.
+ * API-compatible with canton-sdk's DemoClient.
  */
 export class DemoCantonProvider implements CantonProvider {
 	private connected = false;
@@ -94,11 +98,20 @@ export class DemoCantonProvider implements CantonProvider {
 		}
 		return { exerciseResult: null };
 	}
+
+	async isHealthy(): Promise<boolean> {
+		return true;
+	}
 }
 
 /**
- * Real Canton provider using the JSON Ledger API.
+ * Real Canton provider using the JSON Ledger API v2.
  * Requires a running Canton participant node with JSON API enabled.
+ *
+ * For production use, consider canton-sdk's CantonClient which adds:
+ * - Exponential backoff retry
+ * - Token refresh callbacks
+ * - Event system for contract changes
  */
 export class JsonApiCantonProvider implements CantonProvider {
 	private config: CantonConfig;
@@ -199,9 +212,26 @@ export class JsonApiCantonProvider implements CantonProvider {
 			argument,
 		});
 	}
+
+	async isHealthy(): Promise<boolean> {
+		try {
+			const response = await fetch(`${this.config.jsonApiUrl}/livez`, {
+				signal: AbortSignal.timeout(5000),
+			});
+			return response.ok;
+		} catch {
+			return false;
+		}
+	}
 }
 
-/** Get the appropriate provider based on environment */
+/**
+ * Get the appropriate provider based on environment.
+ *
+ * Equivalent to canton-sdk's createCantonClient():
+ *   import { createCantonClient } from "canton-sdk";
+ *   const client = createCantonClient({ jsonApiUrl: "...", demo: !token, token });
+ */
 export function createProvider(
 	token?: string,
 	config?: Partial<CantonConfig>,

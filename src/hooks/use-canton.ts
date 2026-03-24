@@ -14,8 +14,14 @@ import { useCallback, useRef, useState } from "react";
 /**
  * React hook for Canton Network wallet connection and ledger interaction.
  *
- * Usage:
- *   const { connect, disconnect, status, account, query, create, exercise } = useCanton();
+ * Provides connection management, contract CRUD operations, and health checks.
+ * Uses DemoCantonProvider by default (no Canton node needed for development).
+ *
+ * In production, replace DemoCantonProvider with canton-sdk:
+ *   import { createCantonClient } from "canton-sdk";
+ *
+ * @example
+ *   const { connect, disconnect, status, account, query, create, exercise, isHealthy } = useCanton();
  */
 export function useCanton() {
 	const [status, setStatus] = useState<ConnectionStatus>("disconnected");
@@ -96,6 +102,14 @@ export function useCanton() {
 		[getProvider],
 	);
 
+	const isHealthy = useCallback(async (): Promise<boolean> => {
+		const provider = getProvider();
+		if (provider.isHealthy) {
+			return provider.isHealthy();
+		}
+		return true;
+	}, [getProvider]);
+
 	return {
 		status,
 		account,
@@ -105,5 +119,6 @@ export function useCanton() {
 		query,
 		create,
 		exercise,
+		isHealthy,
 	};
 }
